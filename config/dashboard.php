@@ -11,9 +11,9 @@
 return [
 
     'brand' => [
-        'name' => 'علي محمد',
-        'latin' => 'ALI MOHAMED',
-        'initial' => 'A',
+        'name' => 'يومي',
+        'latin' => 'Yawmi',
+        'initial' => 'Y',
     ],
 
     // بداية اليوم (بتحسب منها "باقي اليوم" وتوليد بلوكات اليوم)
