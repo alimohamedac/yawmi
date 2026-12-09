@@ -1,21 +1,13 @@
 @php
-    $nav = [
-        ['مساحتي', '#top'],
-        ['الأهداف', '#cat-goals'],
-        ['الشهر', '#cat-month'],
-        ['الصحة', '#cat-health'],
-        ['التطوير', '#cat-growth'],
-        ['الشغل', '#cat-work'],
-        ['الفلوس', '#cat-money'],
-        ['السجل', '#cat-log'],
-    ];
+    $activeSlug = request()->route('slug');
     $weekOfMonth = (int) ceil($today->day / 7);
+    $user = auth()->user();
 @endphp
 
 <header class="topbar">
     <div class="topbar-main">
-        <a class="brand" href="#top">
-            <span class="brand-avatar">{{ $brand['initial'] }}</span>
+        <a class="brand" href="{{ route('dashboard') }}" aria-label="يومي — الرئيسية">
+            <img class="brand-mark" src="{{ asset('brand/mark.svg') }}" alt="" width="40" height="40">
             <span class="brand-text">
                 <span class="brand-name">{{ $brand['name'] }}</span>
                 <span class="brand-latin">{{ $brand['latin'] }}</span>
@@ -23,17 +15,30 @@
         </a>
 
         <nav class="nav" aria-label="أقسام اللوحة">
-            @foreach ($nav as $i => [$label, $href])
-                <a class="nav-item {{ $i === 0 ? 'is-active' : '' }}" href="{{ $href }}">{{ $label }}</a>
+            <a class="nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}">اليوم</a>
+            @foreach ($categories as $navCategory)
+                @continue($navCategory->slug === 'home')
+                <a class="nav-item {{ $activeSlug === $navCategory->slug ? 'is-active' : '' }}"
+                   href="{{ route('categories.show', $navCategory->slug) }}">{{ $navCategory->title }}</a>
             @endforeach
         </nav>
 
-        <div class="date-chip">
-            <span class="date-chip-text">
-                <b>{{ ar_day($today) }}</b>
-                <small>{{ ar_time($now) }}</small>
-            </span>
-            <span class="date-chip-icon"><x-icon name="clock" :size="18" /></span>
+        <div class="topbar-end">
+            <div class="date-chip">
+                <span class="date-chip-text">
+                    <b>{{ ar_day($today) }}</b>
+                    <small data-header-time>{{ ar_time($now) }}</small>
+                </span>
+                <span class="date-chip-icon"><x-icon name="clock" :size="18" /></span>
+            </div>
+
+            @if ($user)
+                <form method="POST" action="{{ route('logout') }}" class="user-chip">
+                    @csrf
+                    <span class="user-initial" aria-hidden="true">{{ mb_substr($user->name, 0, 1) }}</span>
+                    <button type="submit" class="user-logout" title="خروج ({{ $user->email }})">خروج</button>
+                </form>
+            @endif
         </div>
     </div>
 
@@ -41,8 +46,8 @@
         <span class="topbar-sub-text">
             {{ ar_short_day($today) }} · اليوم يبدأ {{ ar_num(config('dashboard.day_start')) }}
         </span>
-        <a class="week-chip" href="?month={{ $today->format('Y-m') }}">
+        <span class="week-chip">
             الأسبوع {{ ar_num($weekOfMonth) }} من {{ $today->translatedFormat('F') }}
-        </a>
+        </span>
     </div>
 </header>

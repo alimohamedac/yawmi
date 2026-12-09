@@ -24,32 +24,41 @@ class DashboardService
 {
     private const WEIGHTS = ['tasks' => 50, 'checklist' => 25, 'routines' => 15, 'water' => 10];
 
-    public function build(): array
+    public function build(?Carbon $day = null): array
     {
         $now = Carbon::now();
         $today = $now->copy()->startOfDay();
         $todayKey = $today->toDateString();
+        $day = ($day ?? $today)->copy()->startOfDay();
+        $dayKey = $day->toDateString();
+        $isToday = $dayKey === $todayKey;
 
         // ١) الأقسام (كاش ٥ دقايق) + إحصائياتها (استعلام واحد مجمّع)
         $categories = $this->categories();
         $categoryStats = $this->categoryStats($today);
 
-        // ٢) تاسكات النهارده — استعلام واحد، والأقسام بتتربط من الكوليكشن المحمّل
+        // ٢) تاسكات اليوم — استعلام واحد، والأقسام بتتربط من الكوليكشن المحمّل
         $tasks = Task::query()
-            ->dueOn($todayKey)
+            ->dueOn($dayKey)
             ->orderBy('is_done')
             ->orderByRaw('due_time is null')
             ->orderBy('due_time')
             ->orderByDesc('priority')
             ->get();
 
-        $tasks->each(function (Task $task) use ($categories) {
+        // التاسكات المتأخرة (أيام فاتت ولسه مفتوحة) — بتظهر في النهارده بس
+        $overdue = $isToday
+            ? Task::query()->where('due_date', '<', $todayKey)->where('is_done', false)
+                ->orderBy('due_date')->orderBy('due_time')->limit(20)->get()
+            : collect();
+
+        $tasks->concat($overdue)->each(function (Task $task) use ($categories) {
             $task->setRelation('category', $categories->firstWhere('id', $task->category_id));
         });
 
         // ٣) الشيك ليست
         $checklist = ChecklistItem::query()
-            ->where('day', $todayKey)
+            ->where('day', $dayKey)
             ->orderBy('position')
             ->get();
 
@@ -57,20 +66,21 @@ class DashboardService
         $routines = Routine::query()
             ->where('is_active', true)
             ->orderBy('position')
-            ->withExists(['checks as done_today' => fn ($query) => $query->where('day', $todayKey)])
+            ->withExists(['checks as done_today' => fn ($query) => $query->where('day', $dayKey)->where('is_done', true)])
             ->get();
 
         // ٥) عدادات اليوم (مية + تايمر)
-        $counters = DayCounter::query()->where('day', $todayKey)->get()->keyBy('key');
+        $counters = DayCounter::query()->where('day', $dayKey)->get()->keyBy('key');
         $water = $counters->get('water');
         $timer = $counters->get('timer');
 
         // ٦) رسمة اليوم
         $blocks = DayBlock::query()
-            ->where('day', $todayKey)
+            ->where('day', $dayKey)
             ->orderBy('start_minute')
             ->get()
             ->map(fn (DayBlock $block) => [
+                'id' => $block->id,
                 'label' => $block->label,
                 'kind' => $block->kind,
                 'start' => $block->start_minute,
@@ -86,8 +96,8 @@ class DashboardService
             ->get(['day', 'score']);
 
         // ٨) الأهداف + تقدّم الشهر
-        $goals = Goal::query()->where('year', $today->year)->get();
-        $monthGoals = $goals->where('scope', 'month')->where('month', $today->month);
+        $goals = Goal::query()->where('year', $day->year)->get();
+        $monthGoals = $goals->where('scope', 'month')->where('month', $day->month);
         $goalTarget = (int) $monthGoals->sum('target');
         $goalProgress = (int) $monthGoals->sum('progress');
         $goalPct = $goalTarget > 0 ? (int) round(min(1, $goalProgress / $goalTarget) * 100) : 0;
@@ -95,9 +105,9 @@ class DashboardService
         // ٩) المثبت + آخر تعديل
         // ملاحظات المثبت + ملاحظة روتين النهارده — استعلام واحد
         $notes = Note::query()
-            ->where(function ($query) use ($todayKey) {
+            ->where(function ($query) use ($dayKey) {
                 $query->where('is_pinned', true)
-                    ->orWhere(fn ($inner) => $inner->where('kind', 'routine')->where('day', $todayKey));
+                    ->orWhere(fn ($inner) => $inner->where('kind', 'routine')->where('day', $dayKey));
             })
             ->orderByDesc('updated_at')
             ->limit(10)
@@ -124,20 +134,23 @@ class DashboardService
         $score = self::score($parts);
 
         $scores = $logs->mapWithKeys(fn ($log) => [$log->day->toDateString() => (int) $log->score]);
-        if ($score > 0) {
+        if ($isToday && $score > 0) {
             $scores[$todayKey] = $score;
         }
         [$weekScore, $streak] = $this->weekAndStreak($scores, $todayKey);
         $weekDays = $this->weekDays($scores, $today);
 
         // ١١) التقويم (كاش)
-        $calendar = $this->calendar($today);
+        $calendar = $this->calendar($today, $day->copy()->startOfMonth(), $day);
 
         $dayEnd = $today->copy()->setTimeFromTimeString((string) config('dashboard.day_end', '23:30'));
 
         return [
             'now' => $now,
             'today' => $today,
+            'day' => $day,
+            'isToday' => $isToday,
+            'overdue' => $overdue,
             'brand' => config('dashboard.brand'),
             'categories' => $categories,
             'categoryStats' => $categoryStats,
@@ -169,25 +182,36 @@ class DashboardService
             'lastActivity' => $lastActivity,
             'calendar' => $calendar,
             'nowPct' => round(($now->hour * 60 + $now->minute) / 1440 * 100, 3),
-            'remaining' => max(0, $now->diffInMinutes($dayEnd, false)),
+            'remaining' => $isToday ? max(0, (int) $now->diffInMinutes($dayEnd, false)) : null,
         ];
     }
 
     /** الأقسام: كاش ٥ دقايق — بنكاش مصفوفات مش موديلز (أسرع، ومفيش مشاكل تسلسل) */
     public function categories(): Collection
     {
-        $rows = Cache::remember(
-            'dash:categories:'.($this->userId() ?? 'all'),
-            config('dashboard.cache_ttl', 300),
-            fn () => Category::query()
+        $key = self::categoriesCacheKey();
+        $rows = Cache::get($key);
+
+        if (! is_array($rows) || $rows === []) {
+            $rows = Category::query()
                 ->where('is_active', true)
                 ->orderBy('sort')
                 ->get()
                 ->map(fn (Category $category) => $category->getAttributes())
-                ->all()
-        );
+                ->all();
+
+            // قايمة فاضية مش بتتكاش (عشان أول seed على السيرفر يبان على طول)
+            if ($rows !== []) {
+                Cache::put($key, $rows, config('dashboard.cache_ttl', 300));
+            }
+        }
 
         return Category::hydrate($rows);
+    }
+
+    public static function categoriesCacheKey(): string
+    {
+        return 'dash:categories:all';
     }
 
     /** إحصائيات الأقسام للشهر الحالي — استعلام واحد مجمّع */
@@ -272,7 +296,7 @@ class DashboardService
     }
 
     /** شبكة الشهر للتقويم — استعلامين + كاش ٥ دقايق */
-    public function calendar(Carbon $today, ?Carbon $monthStart = null): array
+    public function calendar(Carbon $today, ?Carbon $monthStart = null, ?Carbon $selected = null): array
     {
         $month = ($monthStart ?? $today)->copy()->startOfMonth();
         $key = 'dash:calendar:'.($this->userId() ?? 'all').':'.$month->format('Y-m');
@@ -307,6 +331,7 @@ class DashboardService
                 'day' => $cursor->day,
                 'key' => $key2,
                 'is_today' => $cursor->isSameDay($today),
+                'is_selected' => $selected !== null && $cursor->isSameDay($selected) && ! $cursor->isSameDay($today),
                 'is_past' => $cursor->lt($today),
                 'tasks' => $marks['tasks'][$key2]['total'] ?? 0,
                 'done' => $marks['tasks'][$key2]['done'] ?? 0,
@@ -348,9 +373,10 @@ class DashboardService
     }
 
     /** تحديث سجل اليوم — بيتنادى بعد أي تعديل، عشان السلسلة والسكور الأسبوعي يبقوا حقيقيين */
-    public function syncTodayScore(): void
+    public function syncTodayScore(?Carbon $day = null): void
     {
-        $todayKey = Carbon::today()->toDateString();
+        $day = ($day ?? Carbon::today())->copy()->startOfDay();
+        $todayKey = $day->toDateString();
 
         $tasks = DB::table('tasks')->where('due_date', $todayKey)
             ->selectRaw('COUNT(*) as total, SUM(CASE WHEN is_done = 1 THEN 1 ELSE 0 END) as done')->first();
@@ -358,7 +384,12 @@ class DashboardService
             ->selectRaw('COUNT(*) as total, SUM(CASE WHEN is_done = 1 THEN 1 ELSE 0 END) as done')->first();
         $routines = DB::table('routines')->where('is_active', 1)
             ->selectRaw('COUNT(*) as total')->first();
-        $routineDone = DB::table('routine_checks')->where('day', $todayKey)->where('is_done', 1)->count();
+        $routineDone = DB::table('routine_checks')
+            ->join('routines', 'routines.id', '=', 'routine_checks.routine_id')
+            ->where('routines.is_active', 1)
+            ->where('routine_checks.day', $todayKey)
+            ->where('routine_checks.is_done', 1)
+            ->count();
         $water = DB::table('day_counters')->where('day', $todayKey)->where('key', 'water')->first();
 
         $waterTarget = (int) ($water->target ?? config('dashboard.water_goal', 12));
@@ -371,12 +402,21 @@ class DashboardService
             'water' => [min($waterValue, $waterTarget), $waterTarget, self::WEIGHTS['water']],
         ]);
 
-        DailyLog::updateOrCreate(
-            ['day' => $todayKey],
-            ['score' => $score, 'tasks_total' => (int) $tasks->total, 'tasks_done' => (int) $tasks->done]
-        );
+        // الأيام الجاية مالهاش سكور لسه — بنسجّل بس النهارده واللي فات
+        if ($day->lte(Carbon::today())) {
+            DailyLog::updateOrCreate(
+                ['day' => $todayKey],
+                ['score' => $score, 'tasks_total' => (int) $tasks->total, 'tasks_done' => (int) $tasks->done]
+            );
+        }
 
-        Cache::forget('dash:calendar:'.($this->userId() ?? 'all').':'.Carbon::today()->format('Y-m'));
+        $this->forgetCalendar($day);
+    }
+
+    /** الكاش بتاع شهر معيّن (بيتنادى لما تاسك يتنقل من شهر لشهر) */
+    public function forgetCalendar(Carbon $day): void
+    {
+        Cache::forget('dash:calendar:'.($this->userId() ?? 'all').':'.$day->format('Y-m'));
     }
 
     public function timerSeconds(?DayCounter $timer): int

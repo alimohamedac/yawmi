@@ -1,4 +1,4 @@
 <div class="ticker">
-    <span class="ticker-strong">نسخة تجريبية</span>
-    <span>— البيانات حقيقية في الداتابيز وكل تعديل بيتحفظ.</span>
+    <span class="ticker-strong">نسخة محلية</span>
+    <span>— الشريط ده مش بيظهر على السيرفر (APP_ENV=production).</span>
 </div>

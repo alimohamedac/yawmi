@@ -1,15 +1,19 @@
 @extends('layouts.app')
 
+@section('title', ($isToday ? 'النهارده' : ar_short_day($day)).' — يومي')
+
 @section('content')
     <div class="layout">
         <div class="col-main">
             @include('partials.dashboard.toolbar')
             @include('partials.dashboard.stats')
-            @include('partials.dashboard.timer')
-            @include('partials.dashboard.categories')
-            @include('partials.dashboard.timeline')
+            @if ($isToday)
+                @include('partials.dashboard.timer')
+            @endif
             @include('partials.dashboard.routine')
+            @include('partials.dashboard.timeline')
             @include('partials.dashboard.pinned')
+            @include('partials.dashboard.categories')
         </div>
 
         <aside class="col-side">

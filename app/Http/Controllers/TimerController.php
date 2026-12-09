@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\DayCounter;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 class TimerController extends Controller
 {
-    public function handle(string $action): JsonResponse
+    public function handle(Request $request, string $action): JsonResponse|RedirectResponse
     {
         abort_unless(in_array($action, ['start', 'stop', 'reset'], true), 404);
 
@@ -30,6 +32,11 @@ class TimerController extends Controller
 
         if ($action === 'reset') {
             $timer->update(['value' => 0, 'started_at' => null]);
+        }
+
+        // من غير JavaScript: نرجع للصفحة بدل ما نعرض JSON
+        if (! $request->expectsJson()) {
+            return back();
         }
 
         return response()->json([

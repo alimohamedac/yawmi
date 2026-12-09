@@ -12,7 +12,7 @@ return [
 
     'brand' => [
         'name' => 'يومي',
-        'latin' => 'Yawmi',
+        'latin' => 'YAWMI',
         'initial' => 'Y',
     ],
 
@@ -25,12 +25,12 @@ return [
 
     // أنواع بلوكات رسمة اليوم: اللون + الاسم في المفتاح
     'block_kinds' => [
-        'worship' => ['label' => 'صيام وقرآن وفجر', 'color' => '#c2a24c'],
+        'worship' => ['label' => 'عبادة وقرآن', 'color' => '#c2a24c'],
         'gym'     => ['label' => 'تمرين',           'color' => '#4f9d79'],
-        'food'    => ['label' => 'مفطار',           'color' => '#a97c4d'],
+        'food'    => ['label' => 'أكل',             'color' => '#a97c4d'],
         'work'    => ['label' => 'شغل',             'color' => '#6ba8c9'],
         'break'   => ['label' => 'بريك',            'color' => '#b6bfc9'],
-        'rest'    => ['label' => 'راحة / يوم',      'color' => '#2b4a6b'],
+        'rest'    => ['label' => 'راحة / نوم',      'color' => '#2b4a6b'],
         'free'    => ['label' => 'وقت حر',          'color' => '#dfe6ec'],
     ],
 

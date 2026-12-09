@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="يومي">
+  <defs>
+    <linearGradient id="mbg" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#24476D"/>
+      <stop offset="1" stop-color="#0F1D30"/>
+    </linearGradient>
+    <mask id="mgap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <circle cx="21.29" cy="25.11" r="8.2" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#mbg)"/>
+  <g mask="url(#mgap)" fill="none" stroke-width="3.4" stroke-linecap="round">
+    <path d="M16 37 A16 16 0 0 1 21.29 25.11" stroke="#8FC4DD" stroke-opacity=".5"/>
+    <path d="M48 37 A16 16 0 0 0 21.29 25.11" stroke="#D4A63F"/>
+  </g>
+  <line x1="11" y1="37" x2="53" y2="37" stroke="#F8F3E9" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="21.29" cy="25.11" r="5.2" fill="#D4A63F"/>
+  <circle cx="25" cy="46" r="1.8" fill="#8FC4DD"/>
+  <circle cx="32" cy="46" r="1.8" fill="#8FC4DD"/>
+  <circle cx="39" cy="46" r="1.8" fill="#8FC4DD" fill-opacity=".45"/>
+</svg>

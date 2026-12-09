@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 72" role="img" aria-label="يومي — Yawmi">
+  <g transform="translate(192 4)">
+  <defs>
+    <linearGradient id="lbg" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#24476D"/>
+      <stop offset="1" stop-color="#0F1D30"/>
+    </linearGradient>
+    <mask id="lgap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <circle cx="21.29" cy="25.11" r="8.2" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#lbg)"/>
+  <g mask="url(#lgap)" fill="none" stroke-width="3.4" stroke-linecap="round">
+    <path d="M16 37 A16 16 0 0 1 21.29 25.11" stroke="#8FC4DD" stroke-opacity=".5"/>
+    <path d="M48 37 A16 16 0 0 0 21.29 25.11" stroke="#D4A63F"/>
+  </g>
+  <line x1="11" y1="37" x2="53" y2="37" stroke="#F8F3E9" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="21.29" cy="25.11" r="5.2" fill="#D4A63F"/>
+  <circle cx="25" cy="46" r="1.8" fill="#8FC4DD"/>
+  <circle cx="32" cy="46" r="1.8" fill="#8FC4DD"/>
+  <circle cx="39" cy="46" r="1.8" fill="#8FC4DD" fill-opacity=".45"/>
+  </g>
+  <text x="178" y="41" text-anchor="end" font-family="'Noto Kufi Arabic','Cairo','Tajawal','Segoe UI',sans-serif" font-size="32" font-weight="700" fill="#1B3350">يومي</text>
+  <text x="178" y="61" text-anchor="end" font-family="'Segoe UI',Arial,sans-serif" font-size="11" font-weight="600" letter-spacing="5" fill="#8C6C1B">YAWMI</text>
+</svg>

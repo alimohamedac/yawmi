@@ -4,22 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\DayCounter;
 use App\Services\DashboardService;
+use App\Support\Day;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 class CounterController extends Controller
 {
+    /** العدادات المسموحة بس — مفيش مفاتيح عشوائية تتخزّن */
+    private const COUNTERS = ['water' => 'كوباية مية'];
+
     public function adjust(Request $request, string $key, DashboardService $dashboard): JsonResponse
     {
+        abort_unless(array_key_exists($key, self::COUNTERS), 404);
+
         $data = $request->validate([
             'action' => ['required', 'in:inc,dec'],
             'step' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
+        $day = Day::fromRequest($request);
+
         $counter = DayCounter::firstOrCreate(
-            ['day' => Carbon::today()->toDateString(), 'key' => $key],
-            ['label' => $key === 'water' ? 'كوباية مية' : $key, 'target' => (int) config('dashboard.water_goal', 12), 'value' => 0]
+            ['day' => $day->toDateString(), 'key' => $key],
+            ['label' => self::COUNTERS[$key], 'target' => (int) config('dashboard.water_goal', 12), 'value' => 0]
         );
 
         $step = (int) ($data['step'] ?? 1);
@@ -27,7 +34,7 @@ class CounterController extends Controller
 
         $counter->update(['value' => max(0, min($counter->target ?: 999, $value))]);
 
-        $dashboard->syncTodayScore();
+        $dashboard->syncTodayScore($day);
 
         return response()->json([
             'value' => $counter->value,

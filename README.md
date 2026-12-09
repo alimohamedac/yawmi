@@ -1,56 +1,112 @@
-# مساحتي — لوحة يومية شخصية (Laravel 13 + Blade)
+# يومي (YAWMI) — لوحة يومك الشخصية (Laravel 13 + Blade)
 
-لوحة يوم بالعربي، RTL حقيقي، مبنية على تصميم الاسكرين شوت اللي بعتّه — بس كل حاجة فيها
-بتتقرا وتتكتب في الداتابيز، مش واجهة ثابتة.
+<img src="public/brand/mark.svg" width="64" alt="يومي">
 
-- **Laravel 13** (`laravel/framework: ^13.0`) على **PHP 8.3**
-- **Blade** + ملف CSS واحد مكتوب بالإيد + ملف JS صغير (فانيلا)
-- **مفيش** Livewire ولا Inertia ولا Alpine ولا Tailwind ولا jQuery ولا Vite
+لوحة يوم بالعربي، RTL حقيقي: التاسكات، الروتين، رسمة اليوم، الأهداف، والسجل — كل حاجة
+بتتقرا وتتكتب في الداتابيز. الهوية والألوان في [`docs/brand/BRAND.md`](docs/brand/BRAND.md).
+
+- **Laravel 13** على **PHP 8.3+**
+- **Blade** + ملف CSS واحد + ملف JS صغير (فانيلا) — مفيش Vite ولا npm خالص
+- دخول لصاحب اللوحة بس (مفيش تسجيل حسابات من الموقع)
 
 ---
 
-## التشغيل (٥ أوامر)
+## التشغيل المحلي
 
 ```bash
 composer install
 cp .env.example .env
 php artisan key:generate
-php artisan migrate --seed      # بيعمل الداتابيز ويحط بيانات تجريبية معقولة
-php artisan serve               # http://127.0.0.1:8000
+touch database/database.sqlite   # لو SQLite
+php artisan migrate --seed       # محلي: أقسام + بيانات تجريبية + حساب demo
+php artisan serve                # http://127.0.0.1:8000
 ```
 
-لو `database/database.sqlite` مش موجود:
+حساب التجربة المحلي: `demo@yawmi.test` / `password` (بيتعمل بس لما `APP_ENV` مش production).
 
 ```bash
-touch database/database.sqlite
+php artisan test                 # ٢٧ تست: الدخول، كل الأكشنز، الصفحات، وعدد الاستعلامات
 ```
-
-المشروع بيستخدم SQLite افتراضيًا (`DB_CONNECTION=sqlite` في `.env.example`)، فمش محتاج
-تشغّل MySQL. لو عايز MySQL: غيّر بيانات `DB_*` في `.env` وشغّل `php artisan migrate --seed`.
-
-**التوقيت:** `config/app.php` فيه `timezone => Africa/Cairo` و `locale => ar`، فالساعة
-والتواريخ وأسماء الشهور كلها بالعربي على توقيت القاهرة.
 
 ---
 
-## اللي بيشتغل فعلاً (مش شكل)
+## الرفع على السيرفر (production)
 
-| الحاجة | المكان |
+**المتطلبات:** PHP 8.3+ (`pdo_mysql`, `mbstring`, `intl`, `openssl`)، Composer، MySQL/MariaDB، Nginx أو Apache.
+
+```bash
+git clone <repo> yawmi && cd yawmi
+composer install --no-dev --optimize-autoloader
+cp .env.example .env
+#   عدّل .env:
+#   APP_ENV=production  APP_DEBUG=false  APP_URL=https://your-domain
+#   DB_CONNECTION=mysql + بيانات الداتابيز
+#   SESSION_SECURE_COOKIE=true   LOG_LEVEL=warning
+php artisan key:generate
+php artisan migrate --force --seed        # على production: الأقسام والروتين بس، من غير بيانات تجريبية
+php artisan yawmi:user you@example.com --name="اسمك"   # بيسألك عن الباسورد مخفي
+php artisan optimize                       # config + routes + views cache
+```
+
+- خلّي الـ **document root** يشاور على فولدر `public/` بس.
+- صلاحيات الكتابة: `storage/` و `bootstrap/cache/` لازم يبقوا writable لمستخدم السيرفر (`www-data`).
+- **HTTPS** لازم (Let's Encrypt). لو ورا Cloudflare أو load balancer فعّل سطر `trustProxies` في `bootstrap/app.php`.
+- مفيش queue worker ولا cron مطلوبين.
+
+**التحديث بعد كده:**
+
+```bash
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan optimize:clear && php artisan optimize
+```
+
+**نسيت الباسورد؟** `php artisan yawmi:user you@example.com` تاني وحط باسورد جديد.
+
+**مثال Nginx:**
+
+```nginx
+server {
+    server_name your-domain;
+    root /var/www/yawmi/public;
+    index index.php;
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+    location ~ /\.(?!well-known) { deny all; }
+}
+```
+
+---
+
+## اللي بيشتغل
+
+| الحاجة | فين |
 |---|---|
-| تعديل تاسك (خلص / رجّع) | `PATCH /tasks/{task}/toggle` |
-| إضافة تاسك من الفورم | `POST /tasks` |
-| شيك ليست «بداية اليوم» (تعديل + إضافة بند) | `PATCH /checklist/{item}/toggle` · `POST /checklist` |
-| عداد المية (+ / −) بـ fetch من غير reload | `POST /counter/water` |
-| التايمر (تشغيل / إيقاف / تصفير) | `POST /timer/{start\|stop\|reset}` |
-| «إبدأ يومي»: بيولّد بلوكات رسمة اليوم + الشيك ليست + العدادات من قالب واحد | `POST /day/start` |
-| ملاحظات النهارده (حفظ + حفظ تلقائي أثناء الكتابة) | `POST /notes` · `POST /notes/autosave` |
-| تقويم الشهر (تنقّل بين الشهور) | `GET /?month=2026-11` |
-| سكور اليوم والسلسلة والسكور الأسبوعي | بتتحسب من نفس البيانات وتتخزن في `daily_logs` |
+| **أي يوم**: امبارح / بكرة / أي يوم من التقويم (`/?day=2026-12-08`) — تخطط وتراجع | التولبار + التقويم |
+| تاسكات: إضافة (يوم + ساعة + قسم + أهمية)، خلص/رجّع، **أجّل لبكرة**، مسح | `POST /tasks` · `PATCH /tasks/{id}/toggle\|move` · `DELETE /tasks/{id}` |
+| **المتأخر**: تاسكات أيام فاتت ولسه مفتوحة بتظهر في النهارده مع «للنهارده» | قسم «متأخر» |
+| الروتين: دوس عليه يتعلّم، أضف روتين، شيله | `/routines` |
+| بداية اليوم (شيك ليست): إضافة، تعليم، مسح | `/checklist` |
+| رسمة اليوم: إضافة بلوك (من/لـ/نوع) ومسحه، وعلامة «دلوقتي» | `/blocks` |
+| «إبدأ يومي»: بيجهّز الرسمة والشيك ليست من القالب لأي يوم | `POST /day/start` |
+| عداد المية + تايمر التركيز (من غير reload) | `POST /counter/water` · `POST /timer/{start\|stop\|reset}` |
+| ملاحظات اليوم (حفظ تلقائي) + المثبت (ثبّت / شيل) | `/notes` |
+| **صفحة لكل قسم** (متأخر / جاي / خلص) | `/c/{slug}` |
+| **الأهداف**: إضافة، +/− للتقدّم، مسح | `/c/goals` |
+| **السجل**: سكور آخر ٣٠ يوم، وكل يوم بيفتح لوحته | `/c/log` |
+| سكور اليوم والسلسلة والسكور الأسبوعي | بيتحسبوا وبيتخزنوا في `daily_logs` |
+| تقدر تضيفها للشاشة الرئيسية في الموبايل (PWA manifest + أيقونات) | `public/manifest.webmanifest` |
 
-اللي **مش** موجود بشكل مقصود: تسجيل صوتي (الزر موجود ومعطّل وبمكتوب عليه «مش متاح في
-النسخة دي»)، وتسجيل دخول/أكتر من مستخدم — الأعمدة `user_id` موجودة في كل الجداول
-والخدمة فيها `userId()` واحدة بترجّع `null`، فلما تضيف auth بتخليها `auth()->id()`
-وتفلتر بيها.
+**الأمان:** كل الصفحات ورا `auth`، الدخول عليه حد ٥ محاولات غلط لكل إيميل+IP (١٥ دقيقة)،
+CSRF على كل الفورمز، هيدرز أمان (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, HSTS على HTTPS)،
+`noindex` عشان جوجل ميأرشفش اللوحة، والعداد بيقبل مفاتيح معروفة بس.
+
+**مستخدم واحد:** اللوحة معمولة لشخص واحد — أي حساب بيدخل بيشوف نفس الداتا.
+الأعمدة `user_id` موجودة لو حبيت تحوّلها لأكتر من مستخدم بعدين.
 
 ---
 
@@ -68,7 +124,8 @@ goals           أهداف الشهر/الربع/السنة
 daily_logs      سكور كل يوم (أساس السلسلة والسكور الأسبوعي)
 ```
 
-الـ seeder (`database/seeders/DashboardSeeder.php`) بيحط بيانات قريبة من الواقع:
+`EssentialsSeeder` (على السيرفر) بيحط الأقسام الـ ٨ والروتين الافتراضي بس.
+`DashboardSeeder` (محلي/تست بس) بيحط بيانات قريبة من الواقع:
 ٧ تاسكات النهارده (اتنين خلصوا)، ٩ بلوكات في رسمة اليوم، ٦ بنود روتين، ٥ أهداف،
 وملاحظات، وسجل ٥ أيام فاتوا — عشان اللوحة تطلع مليانة من أول تشغيل.
 
@@ -81,7 +138,7 @@ daily_logs      سكور كل يوم (أساس السلسلة والسكور ا�
 - **أرقام عربية-هندية** في كل حاجة بتظهر للمستخدم (`ar_num()` في `app/Support/helpers.php`).
 - **أيقونات SVG مضمّنة** (`resources/views/components/icon.blade.php`) وصور الأقسام
   **رسومات SVG** (`components/scene.blade.php`) — صفر ملفات صور وصفر طلبات زيادة.
-- الخط: `Noto Kufi Arabic` ثم `Cairo` ثم `Tajawal` (خطوط النظام، مفيش طلب خارجي).
+- الخط: `Noto Kufi Arabic` من Google Fonts (ولو مش متاح: `Cairo` ثم `Tajawal` ثم خطوط النظام).
 - اسم البراند وبداية اليوم وهدف المية وألوان بلوكات اليوم كلهم في `config/dashboard.php`
   — غيّر الاسم من `brand` ومش هتلمس أي Blade.
 

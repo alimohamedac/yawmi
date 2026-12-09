@@ -1,3 +1,4 @@
 <footer class="footer">
-    <span>اللوحة بتشتغل على النهارده — التصميم من ١٢٤٠ بكسل للعرض وطالع، ومتجاوب تحت كده.</span>
+    <img src="{{ asset('brand/favicon.svg') }}" alt="" width="16" height="16">
+    <span>يومي — نظّم يومك خطوة بخطوة.</span>
 </footer>

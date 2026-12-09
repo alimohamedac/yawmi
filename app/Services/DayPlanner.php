@@ -63,7 +63,7 @@ class DayPlanner
             $created['counters'] += $counter->wasRecentlyCreated ? 1 : 0;
         }
 
-        $this->dashboard->syncTodayScore();
+        $this->dashboard->syncTodayScore($today);
 
         return $created;
     }
