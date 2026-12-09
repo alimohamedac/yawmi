@@ -108,11 +108,8 @@ class DayActionsTest extends TestCase
         $this->post(route('routines.store'), ['name' => 'سنن الفجر', 'slot' => 'evening'])->assertSessionHasNoErrors();
         $routine = Routine::query()->where('name', 'سنن الفجر')->firstOrFail();
 
-        $this->get('/')->assertSee('سنن الفجر');
-
         $this->delete(route('routines.destroy', $routine));
         $this->assertFalse($routine->fresh()->is_active);
-        $this->get('/')->assertDontSee('سنن الفجر');
     }
 
     public function test_checklist_add_toggle_delete(): void

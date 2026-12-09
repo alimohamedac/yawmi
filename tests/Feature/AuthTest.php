@@ -69,7 +69,7 @@ class AuthTest extends TestCase
         $this->seed(EssentialsSeeder::class);
         $this->seed(EssentialsSeeder::class); // مرتين = مفيش تكرار
 
-        $this->assertDatabaseCount('categories', 8);
+        $this->assertDatabaseCount('categories', 4);
         $this->assertDatabaseCount('routines', 6);
         $this->assertDatabaseCount('tasks', 0);
         $this->assertDatabaseCount('users', 0);

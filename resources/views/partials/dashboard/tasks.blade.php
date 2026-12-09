@@ -3,9 +3,9 @@
     $priorityLabels = [1 => 'عالية', 3 => 'مش مستعجلة'];
 @endphp
 
-<section class="section" id="routine">
+<section class="section" id="tasks">
     <div class="section-head">
-        <h2 class="section-title"><span class="dot"></span>{{ $isToday ? 'روتين وتاسكات النهارده' : 'روتين وتاسكات اليوم' }}</h2>
+        <h2 class="section-title"><span class="dot"></span>{{ $isToday ? 'تاسكات النهارده' : 'تاسكات اليوم' }}</h2>
     </div>
 
     <article class="card routine-card">
@@ -35,52 +35,6 @@
         </div>
 
         <div class="routine-grid">
-            @foreach (['morning' => 'بداية اليوم', 'evening' => 'آخر اليوم'] as $slot => $slotLabel)
-                <span class="routine-label">{{ $slotLabel }}</span>
-                <div class="routine-cell">
-                    <ul class="routine-list">
-                        @forelse ($routines->where('slot', $slot) as $routine)
-                            <li class="routine-item {{ $routine->done_today ? 'is-done' : '' }}">
-                                <form method="POST" action="{{ route('routines.toggle', $routine) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="day" value="{{ $dayKey }}">
-                                    <button type="submit" class="routine-btn" aria-pressed="{{ $routine->done_today ? 'true' : 'false' }}">
-                                        <span class="routine-dot"></span>{{ $routine->name }}
-                                    </button>
-                                </form>
-                                <form method="POST" action="{{ route('routines.destroy', $routine) }}" class="row-action"
-                                      data-confirm="تشيل «{{ $routine->name }}» من الروتين؟">
-                                    @csrf
-                                    @method('DELETE')
-                                    <input type="hidden" name="day" value="{{ $dayKey }}">
-                                    <button type="submit" class="x-btn" aria-label="شيل {{ $routine->name }}">×</button>
-                                </form>
-                            </li>
-                        @empty
-                            <li class="routine-empty">مفيش روتين هنا.</li>
-                        @endforelse
-                    </ul>
-                </div>
-            @endforeach
-
-            <span class="routine-label"></span>
-            <div class="routine-cell">
-                <details class="inline-details">
-                    <summary>+ روتين جديد</summary>
-                    <form class="inline-form" method="POST" action="{{ route('routines.store') }}">
-                        @csrf
-                        <input type="hidden" name="day" value="{{ $dayKey }}">
-                        <input class="input input-sm" type="text" name="name" placeholder="مثلاً: ورد قرآن" maxlength="60" required>
-                        <select class="input input-sm" name="slot">
-                            <option value="morning">بداية اليوم</option>
-                            <option value="evening">آخر اليوم</option>
-                        </select>
-                        <button class="btn btn-ghost btn-sm" type="submit">أضف</button>
-                    </form>
-                </details>
-            </div>
-
             @if ($overdue->isNotEmpty())
                 <span class="routine-label text-pink" id="overdue">متأخر</span>
                 <div class="routine-cell">
@@ -172,20 +126,5 @@
             </div>
         </div>
 
-        <div class="routine-notes">
-            <label class="notes-label" for="routine-note">ملاحظات اليوم</label>
-            <form method="POST" action="{{ route('notes.store') }}" data-note-form>
-                @csrf
-                <input type="hidden" name="kind" value="routine">
-                <input type="hidden" name="day" value="{{ $dayKey }}">
-                <textarea class="textarea" id="routine-note" name="body" rows="3" maxlength="1000"
-                          placeholder="اكتب أي حاجة عايز تفتكرها عن اليوم ده…"
-                          data-autosave="{{ route('notes.autosave') }}">{{ $routineNote?->body }}</textarea>
-                <div class="notes-actions">
-                    <button class="btn btn-primary" type="submit">حفظ</button>
-                    <span class="notes-state" data-note-state>{{ $routineNote ? 'آخر حفظ '.ar_time($routineNote->updated_at) : 'بتتحفظ لوحدها وانت بتكتب' }}</span>
-                </div>
-            </form>
-        </div>
     </article>
 </section>

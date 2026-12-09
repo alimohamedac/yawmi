@@ -10,15 +10,13 @@
             @if ($isToday)
                 @include('partials.dashboard.timer')
             @endif
-            @include('partials.dashboard.routine')
-            @include('partials.dashboard.timeline')
+            @include('partials.dashboard.tasks')
             @include('partials.dashboard.pinned')
             @include('partials.dashboard.categories')
         </div>
 
         <aside class="col-side">
             @include('partials.sidebar.clock')
-            @include('partials.sidebar.calendar')
             @include('partials.sidebar.checklist')
         </aside>
     </div>

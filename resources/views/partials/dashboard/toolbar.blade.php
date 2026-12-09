@@ -30,7 +30,7 @@
         <form method="POST" action="{{ route('day.start') }}">
             @csrf
             <input type="hidden" name="day" value="{{ $day->toDateString() }}">
-            <button type="submit" class="btn btn-primary" title="بيحط رسمة اليوم وبنود بداية اليوم من القالب">
+            <button type="submit" class="btn btn-primary" title="بيحط بنود بداية اليوم من القالب">
                 <x-icon name="play" :size="14" />
                 {{ $isToday ? 'إبدأ يومي' : 'جهّز اليوم ده' }}
             </button>

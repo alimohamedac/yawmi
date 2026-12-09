@@ -245,7 +245,7 @@ a { color: inherit; }
 /* ---------- كروت الإحصائيات ---------- */
 .stats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 1.35fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
 }
 .stat-card {
@@ -269,21 +269,6 @@ a { color: inherit; }
     background: #fff; border-radius: 50%;
 }
 .ring-label { position: relative; font-size: 11px; font-weight: 600; color: var(--ink-2); }
-
-.week-bars { display: flex; align-items: flex-end; gap: 4px; height: 46px; flex: none; }
-.week-bar {
-    width: 7px; height: 100%;
-    background: #f2ece1; border-radius: 4px;
-    display: flex; align-items: flex-end; overflow: hidden;
-}
-.week-bar i { display: block; width: 100%; border-radius: 4px; background: var(--sky-2); }
-.week-bar.is-today i { background: var(--teal-2); }
-
-.streak-tile {
-    width: 42px; height: 42px; border-radius: 14px; flex: none;
-    background: #fbf4e2; color: var(--gold);
-    display: grid; place-items: center;
-}
 
 .stat-card-wide { flex-direction: column; align-items: stretch; justify-content: center; gap: 0; }
 .goal-head { display: flex; align-items: center; gap: 8px; }

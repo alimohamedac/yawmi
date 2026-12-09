@@ -17,14 +17,10 @@ class EssentialsSeeder extends Seeder
     public function run(): void
     {
         $rows = [
-            ['home', 'مساحتي', 'يومك كله: التاسكات، الروتين، العادات، والذكريات.', 'home', 'sea', 'teal', 1],
-            ['goals', 'الأهداف', 'من هدف السنة للربع للشهر لخطة اليوم.', 'target', 'mountain', 'gold', 2],
-            ['month', 'الشهر', 'خطة الشهر: الشغل، العلاقات، والصحة.', 'calendar', 'coffee', 'gold', 3],
-            ['health', 'الصحة', 'الوزن، الجيم، ٣ لتر مية، و ٧ ساعات نوم.', 'heart', 'stretch', 'pink', 4],
-            ['growth', 'التطوير', 'الكورسات، المكتبة، والبريزنتيشن، والبراندنج.', 'book', 'books', 'pink', 5],
-            ['work', 'الشغل', 'صفحة لكل عميل، التاسكات، والمستحقات.', 'briefcase', 'desk', 'gold', 6],
-            ['money', 'الفلوس', 'الدخل والمصاريف، و ١٠٪ صدقة محسوبة.', 'wallet', 'plant', 'teal', 7],
-            ['log', 'السجل', 'سكور كل يوم، إنجاز اليوم، وفواتير.', 'clock', 'pen', 'pink', 8],
+            ['goals', 'الأهداف', 'من هدف السنة للربع للشهر لخطة اليوم.', 'target', 'mountain', 'gold', 1],
+            ['work', 'الشغل', 'صفحة لكل عميل، التاسكات، والمستحقات.', 'briefcase', 'desk', 'gold', 2],
+            ['growth', 'التطوير', 'الكورسات، المكتبة، والبريزنتيشن، والبراندنج.', 'book', 'books', 'pink', 3],
+            ['money', 'الفلوس', 'الدخل والمصاريف، و ١٠٪ صدقة محسوبة.', 'wallet', 'plant', 'teal', 4],
         ];
 
         foreach ($rows as [$slug, $title, $description, $icon, $scene, $accent, $sort]) {

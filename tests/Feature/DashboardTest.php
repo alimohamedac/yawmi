@@ -26,7 +26,6 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('لوحة النهارده')
             ->assertSee('الأقسام')
-            ->assertSee('رسمة اليوم')
             ->assertSee('اجتماع مع عميل على الزوم')
             ->assertSee('brand/mark.svg', false);
     }
@@ -67,12 +66,12 @@ class DashboardTest extends TestCase
 
     public function test_category_pages_render(): void
     {
-        foreach (['goals', 'month', 'health', 'growth', 'work', 'money', 'log'] as $slug) {
+        foreach (['goals', 'work', 'growth', 'money'] as $slug) {
             $this->get(route('categories.show', $slug))->assertOk();
         }
 
         $this->get(route('categories.show', 'goals'))->assertSee('تسليم ٣ مشاريع');
-        $this->get(route('categories.show', 'log'))->assertSee('سكور آخر ٣٠ يوم');
+        $this->get(route('categories.show', 'health'))->assertNotFound();
         $this->get(route('categories.show', 'nope'))->assertNotFound();
     }
 
