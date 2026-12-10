@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# mock-data.js للتطوير بس — مش بيتنشر
+/yawmi-office

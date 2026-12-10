@@ -13,11 +13,11 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->call(EssentialsSeeder::class);
+            $this->call([EssentialsSeeder::class, OfficeSeeder::class]);
 
             return;
         }
 
-        $this->call(DashboardSeeder::class);
+        $this->call([DashboardSeeder::class, OfficeSeeder::class]);
     }
 }

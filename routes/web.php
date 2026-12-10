@@ -9,6 +9,7 @@ use App\Http\Controllers\DayBlockController;
 use App\Http\Controllers\DayController;
 use App\Http\Controllers\GoalController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\OfficeController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimerController;
@@ -24,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/office', [OfficeController::class, 'page'])->name('office');
     Route::get('/c/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('categories.show');
 
     Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');

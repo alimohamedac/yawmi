@@ -56,6 +56,8 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        // توكن المكتب يموت مع الخروج
+        $request->user()?->forceFill(['office_token' => null])->save();
         Auth::logout();
 
         $request->session()->invalidate();
