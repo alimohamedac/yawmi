@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>يومي — المكتب</title>
 <meta name="office-token" content="{{ $officeToken ?? '' }}">
-<link rel="stylesheet" href="{{ asset('vendor/office/styles.css') }}" />
+<link rel="stylesheet" href="{{ asset('vendor/office/styles.css') }}?v={{ filemtime(public_path('vendor/office/styles.css')) }}" />
 </head>
 <body>
 
@@ -93,9 +93,11 @@
     authHeader: "Authorization",
     authScheme: "Bearer",
     tasksPath: "/api/office/tasks",
-    taskPath: "/api/office/tasks/{id}"
+    taskPath: "/api/office/tasks/{id}",
+    roleKeywords: @json($roleKeywords ?? [], JSON_UNESCAPED_UNICODE),
+    fallbackRole: @json(config('office.fallback_role'))
   };
 </script>
-<script src="{{ asset('vendor/office/app.js') }}"></script>
+<script src="{{ asset('vendor/office/app.js') }}?v={{ filemtime(public_path('vendor/office/app.js')) }}"></script>
 </body>
 </html>

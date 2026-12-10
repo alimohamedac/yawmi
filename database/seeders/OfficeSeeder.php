@@ -8,8 +8,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
 /**
- * موظفين المكتب الثمانية (مكاتب 0..7، و8 و9 فاضيين) + مهام تجريبية.
- * الداتا نفس api-response.example.json بالظبط. المهام التجريبية مش بتنزل على production.
+ * موظفين المكتب (سب-إيجنت لكل تخصص في config/office.php، مكاتب 0..9) + مهام تجريبية.
+ * أول ٨ نفس api-response.example.json بالظبط. المهام التجريبية مش بتنزل على production.
  */
 class OfficeSeeder extends Seeder
 {
@@ -22,6 +22,8 @@ class OfficeSeeder extends Seeder
             ['name' => 'ياسمين', 'role' => 'تصميم الكاروسيل', 'role_key' => 'carousel', 'desk_index' => 5, 'shirt' => '#8bc46a', 'pants' => '#2c3a26', 'skin' => '#f2c9a4', 'hair' => '#4a2f1e', 'idle_line' => 'بيظبط المسافات بين السلايدات', 'work_line' => 'بيعمل كاروسيل'],
             ['name' => 'كريم', 'role' => 'تصميم الثمبنيل', 'role_key' => 'thumbnail', 'desk_index' => 6, 'shirt' => '#f06d9b', 'pants' => '#3d2330', 'skin' => '#e8b48c', 'hair' => '#22161c', 'idle_line' => 'بيجرّب لون تاني للثمبنيل', 'work_line' => 'بيصمّم الثمبنيل'],
             ['name' => 'سلمى', 'role' => 'النشر', 'role_key' => 'publish', 'desk_index' => 7, 'shirt' => '#7f9de0', 'pants' => '#2a3347', 'skin' => '#c98f68', 'hair' => '#2b2b33', 'idle_line' => 'بيستنى الوقت المناسب للنشر', 'work_line' => 'بيرفع الريل'],
+            ['name' => 'عمر', 'role' => 'المتجر', 'role_key' => 'ecommerce', 'desk_index' => 8, 'shirt' => '#e0b44a', 'pants' => '#3a3224', 'skin' => '#e8b48c', 'hair' => '#2b2b33', 'idle_line' => 'بيعدّ الأوردرات اللي جاية', 'work_line' => 'بيظبط المتجر'],
+            ['name' => 'نور', 'role' => 'البحث والمهام العامة', 'role_key' => 'research', 'desk_index' => 9, 'shirt' => '#6cc0e0', 'pants' => '#263a47', 'skin' => '#c98f68', 'hair' => '#1f1b22', 'idle_line' => 'بيقرا كل حاجة على النت', 'work_line' => 'بيدوّر ويجمّع'],
     ];
 
     /** 'worker' = رقم الموظف في WORKERS (من 1) أو null */

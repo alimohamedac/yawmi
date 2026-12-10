@@ -222,3 +222,26 @@ public/js/app.js        الساعة · علامة «دلوقتي» · التا�
 - زر «شارك حاجة» بيفتح واتساب برسالة فيها سكور النهارده — مفيش أي إرسال تلقائي.
 - «تسجيل صوتي» معطّل بشكل واضح، مش زر بيعمل نفسه شغال.
 - التصميم متجاوب: تحت ١١٨٠ بكسل الأقسام بتبقى عمودين، وتحت ٩٠٠ بكسل السايدبار بينزل تحت.
+
+## المكتب (/office) — توزيع المهام على السب-إيجنتس
+
+كل مهمة بتتكتب في المكتب (من الصفحة أو من أي تول) من غير ما تحدد مين يعملها،
+السيرفر بيقرا عنوانها ويبعتها للسب-إيجنت المتخصص (المحتوى، المتجر، المونتاج، النشر، …).
+القواعد كلها في `config/office.php`. عشان تضيف تصنيف جديد: ضيف سطر هناك + موظف بنفس
+الـ `role_key` في `OfficeSeeder`، وبعدين `php artisan db:seed --class=OfficeSeeder`.
+
+### ربط تول خارجية (بوت تيليجرام / واتساب / سكريبت)
+
+```bash
+php artisan yawmi:office-token you@example.com          # بيطبع توكن ثابت مرة واحدة
+php artisan yawmi:office-token you@example.com --revoke # إلغاؤه
+```
+
+```bash
+curl -X POST https://your-domain/api/office/tasks \
+  -H "Authorization: Bearer yo_..." -H "Content-Type: application/json" \
+  -d '{"title":"كاروسيل عن العروض","source":"telegram"}'
+```
+
+الحقول: `title` (مطلوب، ٧٠ حرف)، `kind` (`agent`/`self`)، `source` (`telegram`/`whatsapp`/`manual`)،
+`role_key` (اختياري — لو عايز تحدد التخصص بنفسك)، `worker_id` (اختياري)، `note`.

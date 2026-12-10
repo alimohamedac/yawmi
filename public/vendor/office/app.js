@@ -834,7 +834,8 @@
   const ROLE_LABEL = {
     transcribe: "تفريغ الكلام", separate: "فصل الأصوات", write: "الكتابة",
     analyze: "التحليل", edit: "المونتاج", carousel: "تصميم الكاروسيل",
-    thumbnail: "تصميم الثمبنيل", publish: "النشر", research: "البحث"
+    thumbnail: "تصميم الثمبنيل", publish: "النشر", research: "البحث",
+    ecommerce: "المتجر"
   };
   const HIRE_NAMES = ["رامي", "هدى", "طارق", "نيرة", "شريف", "مريم"];
   const HIRE_COLORS = ["#4fa3d1", "#a98be0", "#f2a44a", "#5fd0c2", "#e2645a", "#8bc46a"];
@@ -981,6 +982,7 @@
   function finishTask(t) {
     t.status = "done";
     t.progress = 1;
+    t._doneLocal = true; /* اتقفلت هنا — لازم تتبلّغ للسيرفر */
     t.done_at = new Date().toISOString();
     const w = t.assignee ? workerById(t.assignee) : null;
     if (w && w.taskId === t.id) {
@@ -1012,6 +1014,8 @@
   function autoAssign() {
     for (const t of state.tasks) {
       if (t.status !== "waiting" || t.kind !== "agent") continue;
+      /* مهمة لسه بتتحفظ: السيرفر هو اللي بيختار السب-إيجنت، نستنى رده */
+      if (t._pending && state.endpoint) continue;
       /* مهمة متسندة بالإيد ومستنية صاحبها يخلص */
       if (t.assignee) {
         const w = workerById(t.assignee);
@@ -1151,7 +1155,8 @@
   const ACCENT = {
     transcribe: "#5fd0c2", separate: "#a98be0", write: "#f2a44a",
     analyze: "#8bc46a", edit: "#e2645a", carousel: "#8bc46a",
-    thumbnail: "#f06d9b", publish: "#7f9de0"
+    thumbnail: "#f06d9b", publish: "#7f9de0", ecommerce: "#e0b44a",
+    research: "#6cc0e0"
   };
 
   function shade(hex, amt) {
@@ -1465,16 +1470,27 @@
 
   const STATUS_AR = { working: "شغال", waiting: "في الطابور", done: "خلص" };
   const SRC_AR = { telegram: "تليجرام", whatsapp: "واتساب", manual: "بالإيد" };
-  const ROLE_GUESS = [
-    ["تفريغ", "transcribe"], ["تحويل", "transcribe"],
-    ["فصل", "separate"], ["صوت", "separate"],
-    ["سكريبت", "write"], ["كتاب", "write"], ["نص", "write"],
-    ["تحليل", "analyze"], ["أرقام", "analyze"], ["ارقام", "analyze"],
-    ["مونتاج", "edit"], ["فيديو", "edit"],
-    ["كاروسيل", "carousel"],
-    ["ثمبنيل", "thumbnail"], ["غلاف", "thumbnail"],
-    ["نشر", "publish"], ["بوست", "publish"]
-  ];
+  /* نفس قواعد السيرفر (config/office.php) لو اتبعتت في YAWMY_CONFIG.roleKeywords —
+     ده تخمين فوري بس، والسيرفر هو اللي بيقرر في الآخر */
+  const ROLE_GUESS = (function () {
+    const rk = (window.YAWMY_CONFIG || {}).roleKeywords;
+    if (rk && typeof rk === "object") {
+      const out = [];
+      for (const k in rk) for (const w of rk[k] || []) out.push([String(w).toLowerCase(), k]);
+      if (out.length) return out;
+    }
+    return [
+      ["تفريغ", "transcribe"], ["تحويل", "transcribe"],
+      ["فصل", "separate"], ["صوت", "separate"],
+      ["سكريبت", "write"], ["كتاب", "write"], ["محتوى", "write"],
+      ["تحليل", "analyze"], ["أرقام", "analyze"], ["ارقام", "analyze"],
+      ["مونتاج", "edit"], ["فيديو", "edit"],
+      ["كاروسيل", "carousel"],
+      ["ثمبنيل", "thumbnail"], ["غلاف", "thumbnail"],
+      ["نشر", "publish"], ["بوست", "write"],
+      ["متجر", "ecommerce"], ["منتج", "ecommerce"], ["أوردر", "ecommerce"]
+    ];
+  })();
 
   /* ---------------- اللافتات فوق الشخصيات ---------------- */
   const labels = new Map();
@@ -1715,7 +1731,8 @@
     return {
       title: t.title,
       kind: t.kind,
-      role_key: t.role_key || null,
+      /* التخصص بيتبعت بس لو المستخدم اختار موظف بإيده — غير كده السيرفر بيوزّع */
+      role_key: t.assignment === "manual" ? (t.role_key || null) : null,
       source: t.source || "manual",
       status: t.status,
       assignment: t.assignment || "auto",
@@ -1740,8 +1757,14 @@
   }
 
   function guessRole(title) {
-    for (const g of ROLE_GUESS) if (title.indexOf(g[0]) !== -1) return g[1];
-    return "research";
+    /* الكلمة اللي بتيجي الأول في العنوان بتكسب — نفس منطق OfficeRouter */
+    const t = String(title).toLowerCase();
+    let best = null, pos = Infinity;
+    for (const g of ROLE_GUESS) {
+      const i = t.indexOf(g[0]);
+      if (i !== -1 && i < pos) { pos = i; best = g[1]; }
+    }
+    return best || (window.YAWMY_CONFIG || {}).fallbackRole || "research";
   }
 
   let toastTimer = null;
@@ -1810,7 +1833,7 @@
   /* تغيير حالة مهمة (قفل / إرجاع) مع رجوع لورا لو الحفظ فشل */
   function setTaskStatus(t, status) {
     const prev = { status: t.status, progress: t.progress, done_at: t.done_at };
-    if (status === "done") E.finishTask(t);
+    if (status === "done") { E.finishTask(t); t._doneLocal = false; }
     else E.reopenTask(t);
     refreshUI();
     if (!state.endpoint) {
@@ -2003,6 +2026,19 @@
 
   function mergeTask(local, remote) {
     const r = normalizeTask(remote);
+    /* المهمة بدأت هنا والسيرفر لسه ما اتبلّغش: متقلبهاش طابور (ده اللي كان بيرجّع
+       كل الموظفين يقوموا ويقعدوا تاني مع كل تحديث) — إلا لو اتسندت لحد تاني */
+    if (local.status === "working" && r.status === "waiting" &&
+        (!r.assignee || r.assignee === local.assignee)) {
+      r.status = "working";
+      r.assignee = local.assignee;
+      r.startedAt = local.startedAt;
+    }
+    /* خلصت هنا والبلاغ لسه في السكة */
+    if (local.status === "done" && (local._doneLocal || local._doneSending) && r.status !== "done") {
+      r.status = "done"; r.progress = 1; r.done_at = local.done_at;
+      r._doneLocal = local._doneLocal; r._doneSending = local._doneSending;
+    }
     if (local.status === "working" && r.status === "working") {
       r.progress = Math.max(local.progress || 0, r.progress || 0);
       r._sentAt = local._sentAt;
@@ -2068,12 +2104,24 @@
     /* بلّغ السيرفر بالتقدّم — مرة كل ٨ ثواني للمهمة، ومش بنكرر المحاولة لو فشلت */
     if (state.endpoint) {
       for (const t of state.tasks) {
+        /* مهمة خلصت في المحاكاة: نبلّغ مرة واحدة عشان متترجعش للطابور مع أول تحديث */
+        if (t._doneLocal && !t._pending && String(t.id).charAt(0) !== "n") {
+          t._doneLocal = false;
+          t._doneSending = true;
+          apiWrite("PATCH", taskUrl(t.id), { status: "done" }).then(function () {
+            t._doneSending = false;
+          }).catch(function () {
+            t._doneSending = false;
+            warnOnce("done", "مش قادر أحفظ إن المهمة خلصت");
+          });
+          continue;
+        }
         if (t.status !== "working" || t._pending || t._progressBlocked) continue;
         if (String(t.id).charAt(0) === "n") continue;
         if (state.t - (t._sentAt || 0) < 8) continue;
         t._sentAt = state.t;
         const val = Math.round((t.progress || 0) * 100) / 100;
-        apiWrite("PATCH", taskUrl(t.id), { progress: val }).catch(function () {
+        apiWrite("PATCH", taskUrl(t.id), { status: "working", progress: val }).catch(function () {
           t._progressBlocked = true;
           warnOnce("progress", "مش قادر أحفظ التقدّم — الشغل شغال عادي");
         });

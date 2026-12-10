@@ -10,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * حماية /api/office من غير Sanctum:
- * - Authorization: Bearer {office_token} → بيتقارن بالـ sha256 المتخزن في users.office_token.
+ * - Authorization: Bearer {token} → بيتقارن بالـ sha256 المتخزن في users.office_token (توكن الصفحة،
+ *   بيتغير مع الدخول) أو users.office_api_token (توكن ثابت للتولز — php artisan yawmi:office-token).
  * - office.auth:session → كمان بيقبل سيشن الدخول العادي (للقراءة بس، عشان app.js بيعمل fetch
  *   من نفس الدومين بالكوكي ومن غير هيدر توكن). الكتابة بالتوكن بس عشان مفيش CSRF.
  */
@@ -21,7 +22,8 @@ class AuthenticateOffice
         $token = $request->bearerToken();
 
         if ($token) {
-            $user = User::query()->where('office_token', hash('sha256', $token))->first();
+            $hash = hash('sha256', $token);
+            $user = User::query()->where('office_token', $hash)->orWhere('office_api_token', $hash)->first();
             if ($user) {
                 Auth::setUser($user);
 
